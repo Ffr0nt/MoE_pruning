@@ -7,6 +7,7 @@ Imported 25.12.2026 onto `feat/import-legacy`. Sources were not deleted.
 - Zip: `/Users/fedor/Desktop/SAE_MoE.zip` → `paper/`
 - PDF copy: `~/Desktop/память_моя.память/SAE_MoE.pdf`
 - Claim in the abstract: SAE expert vectors ≈ 0.8 cosine with routing importance; SAE-guided pruning keeps up to 2× FinQA and 4× GSM8K vs load baseline at the same removal budget.
+- ARR 2026 May Submission 13449 (ответы рецензентам): `paper/arr-2026-may.md`
 
 ## Code that landed here
 
