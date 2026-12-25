@@ -1,0 +1,1 @@
+{"activation": "topk", "expansion_factor": 32, "normalize_decoder": true, "num_latents": 0, "k": 100, "multi_topk": false, "skip_connection": false, "transcode": false, "d_in": 2048}

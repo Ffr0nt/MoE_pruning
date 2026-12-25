@@ -1,35 +1,45 @@
-# Environment
-.env
-.venv/
-venv/
-env/
-
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
 *.egg-info/
-dist/
+.eggs/
 build/
-*.egg
+dist/
+
+# Envs
+.venv/
+venv/
+env/
+zakh_env/
+
+# Secrets — never commit local env files
+.env
+.env.*
+!.env.example
+*.secret
 
 # Jupyter
 .ipynb_checkpoints/
-*.ipynb
 
-# Data files
+# Weights, activations, run artifacts — keep on disk / server, not in git
 data/
+datasets/
+checkpoints/
+results/
+logs/
+wandb/
+outputs/
+tensorboard/
 *.npy
 *.npz
 *.pt
+*.pth
+*.ckpt
 *.safetensors
+*.bin
 *.csv
-*.bib
 
-# macOS
+# OS / editors
 .DS_Store
-
-# Logs / output
-*.log
-img_output/
+.vscode/
+.idea/

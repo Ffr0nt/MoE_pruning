@@ -1,0 +1,65 @@
+pruning_choice:
+  target_layer: null
+
+  # --- Вариант 1: count_based ---
+  # Удаляет нижние N% экспертов по загруженности (count_per_expert) на уровне слоя.
+  # strategy: count_based
+  # percent_mode: global          # global | per_layer
+  # global_removal_percent: 0.3
+  # per_layer_removal_percent: {}
+
+  # --- Вариант 2: cosine_anchor ---
+  # Кластерный отбор: сохраняет top-R% кластеров полностью, в остальных — 1 представитель.
+  # Некластеризованные: lock top-N по дисперсии, остальные — удалить bottom X% по cosine.
+  # strategy: cosine_anchor
+  # anchor_dataset_tag: "dataset"
+  # anchor_file_suffix: ""
+  # clustered:
+  #   use: true
+  #   keep_top_cluster_ratio: 0.3
+  # unclustered:
+  #   use: true
+  #   bottom_x_percent: 50.0
+  #   variance_lock_top_n: 10
+
+  # --- Вариант 3: cosine_anchor с run_sequential ---
+  # Шаг 1: удаляет нижние N% по загруженности от полного num_experts.
+  # Шаг 2: cosine_anchor только по оставшимся после шага 1.
+  # strategy: cosine_anchor
+  # run_sequential: true
+  # percent_mode: global          # процент шага 1
+  # global_removal_percent: 0.2
+  # anchor_dataset_tag: "dataset"
+  # anchor_file_suffix: ""
+  # clustered:
+  #   use: true
+  #   keep_top_cluster_ratio: 0.3
+  # unclustered:
+  #   use: true
+  #   bottom_x_percent: 50.0
+  #   variance_lock_top_n: 10
+
+  # --- Вариант 4: random_cluster (случайный ablation-бейзлайн для cosine_anchor) ---
+  # Кластерный отбор: случайно выбирает collapse_cluster_ratio% кластеров и оставляет
+  # в каждом из них 1 случайного эксперта; остальные кластеры сохраняются полностью.
+  # Некластеризованные эксперты обрабатываются так же, как в cosine_anchor
+  # (variance-lock top-N, затем удалить bottom X% по cosine к anchor).
+  # strategy: random_cluster
+  # run_sequential: true            # опционально: сначала count_based-фаза 1
+  # percent_mode: global
+  # global_removal_percent: 0.2
+  # anchor_dataset_tag: "dataset"    # anchor всё ещё нужен для unclustered-части
+  # random_clustered:
+  #   use: true
+  #   collapse_cluster_ratio: 0.3   # доля кластеров, схлопываемых до 1 эксперта
+  #   random_seed: 42
+  # unclustered:
+  #   use: true
+  #   bottom_x_percent: 50.0
+  #   variance_lock_top_n: 10
+
+  strategy: count_based
+  percent_mode: global
+  global_removal_percent: 0.3
+  per_layer_removal_percent: {}
+  anchor_dataset_tag: "dataset"

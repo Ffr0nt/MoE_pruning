@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sae-moe"
+version = "0.1.0"
+description = "SAE-based representations of MoE experts: collection, clustering, pruning, eval."
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "python-dotenv",
+    "pyyaml",
+    "numpy",
+    "torch",
+    "transformers",
+    "datasets",
+    "huggingface_hub",
+    "tqdm",
+    "scikit-learn",
+    "hdbscan",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+train = ["eai-sparsify", "tensorboard"]
+eval = ["lm-eval"]
+dev = ["jupyterlab"]
+
+[tool.setuptools]
+py-modules = ["load_env"]
+
+[tool.setuptools.packages.find]
+include = ["pruning*"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux'", "sys_platform == 'darwin' and platform_machine == 'arm64'"]

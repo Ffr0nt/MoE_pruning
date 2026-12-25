@@ -1,0 +1,10 @@
+---
+description: SAE-MoE work stays on the isolated branch and inside this repo
+alwaysApply: true
+---
+
+This is the SAE-MoE repository. Stay on `feat/import-legacy` or a branch created from it. Never commit SAE-MoE paper or code to `main`.
+
+Do not edit sibling folders (`shared-refusal-component`, `geometry-of-refusal`, `disser-library`, `concept_dim`, `zorin_prefix_judge`) as part of SAE-MoE work. Secrets belong in `.env` only — never commit `.env`, tokens, `.npy`, SAE weights, or lm-eval dumps.
+
+GPU jobs on peaceful-matsumoto are started only by the user. The assistant prepares commands.

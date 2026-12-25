@@ -1,0 +1,298 @@
+\documentclass[11pt]{article}
+
+% Encoding
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% Math
+\usepackage{amsmath, amssymb}
+
+% Figures
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{multirow}
+
+% Links
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+% Bibliography
+\usepackage[numbers]{natbib}
+
+% Layout
+\usepackage[a4paper, margin=1in]{geometry}
+
+\title{SAE--MoE Interim Results}
+\author{Zakharov Feodor}
+\date{March 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This document presents preliminary results on the relationship between sparse autoencoder (SAE) features and routing behavior in Mixture-of-Experts (MoE) models. 
+We introduce a feature--expert association metric that quantifies how strongly a feature is linked to a specific expert. 
+Using probing experiments, routing approximation tasks, and clustering analysis, we study how informative subsets of features capture expert specialization. 
+The results show that a relatively small number of features already contains substantial information about routing decisions.
+\end{abstract}
+
+\section{Introduction}
+
+\section{Definitions}
+
+\textbf{SAE feature space.}
+Hidden activations of the model are mapped to a sparse feature representation obtained using a Sparse Autoencoder (SAE). 
+Given an activation vector \(h \in \mathbb{R}^d\), the encoder produces
+
+\[
+z = f(W_{\text{enc}} h + b_{\text{enc}}), 
+\quad z \in \mathbb{R}^k,
+\]
+
+where
+
+\begin{itemize}
+    \item \(h\) --- latent activation vector (e.g., a hidden state of a transformer layer),
+    \item \(W_{\text{enc}} \in \mathbb{R}^{k \times d}\) --- encoder weight matrix,
+    \item \(b_{\text{enc}} \in \mathbb{R}^k\) --- encoder bias,
+    \item \(f(\cdot)\) --- sparsifying nonlinearity (e.g., ReLU),
+    \item \(z\) --- sparse feature vector.
+\end{itemize}
+
+\textbf{Expert feature profile.}
+For each expert in a Mixture-of-Experts model we compute the average feature representation of tokens routed to that expert. 
+Formally, the profile of expert \(e\) is
+
+\[
+z_e =
+\frac{1}{|T_e|}
+\sum_{h \in T_e}
+f(W_{\text{enc}} h + b_{\text{enc}}),
+\]
+
+where \(T_e\) is the set of token activations routed to expert \(e\).
+
+\textbf{Top-K feature subspace.}
+To focus on the most informative dimensions we select the top \(K\) features associated with each expert according to the feature--expert association metric \(M_{\text{FEA}}\).
+The union of these features across experts defines the Top-K feature subspace
+
+\[
+\mathcal{Z}^{(K)} =
+\bigcup_e
+\text{TopK}(z_e, M_{\text{FEA}}).
+\]
+
+This subspace captures the dimensions most relevant for describing expert specialization.
+
+\section{Results}
+
+\subsection{Feature Expert Association Metric}
+
+The feature--expert association metric measures how strongly a feature is associated with a specific expert. 
+Intuitively, a feature should be considered expert-specific if it is significantly more active for tokens routed to that expert than for tokens routed elsewhere.
+
+We consider two metrics.
+
+\medskip
+
+\textbf{Fold Change (FC).}
+
+Fold Change measures how strongly a feature is enriched for a given expert relative to the others:
+
+\[
+S(f,e)=
+\frac{\mu_e}
+{\text{mean}_{k\neq e}\mu_k+\varepsilon}
+\]
+
+where \(\mu_e\) is the mean activation of feature \(f\) for tokens routed to expert \(e\).
+FC is simple and fast to compute but does not account for activation variance.
+
+Statistics for different FC thresholds are shown in Table~\ref{tab:fold_change_stats}. 
+The distribution of feature associations is illustrated in Figure~\ref{fig:fold_change_analysis}.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llcccc}
+\hline
+ &  & \textbf{5} & \textbf{10} & \textbf{20} & \textbf{30} \\
+\hline
+\multirow{3}{*}{\textbf{All data}} 
+& Experts & 60 & 60 & 60 & 60 \\
+& Features & 65536 & 65536 & 65536 & 65536 \\
+& Pairs (expert, feature) & 107805 & 50281 & 21383 & 11296 \\
+\hline
+\multirow{4}{*}{\textbf{Features per expert}} 
+& Average & 1796.8 & 838.0 & 356.4 & 188.3 \\
+& Median & 1609.5 & 715.5 & 311.5 & 156.0 \\
+& Min & 839 & 375 & 70 & 16 \\
+& Max & 3544 & 1984 & 1096 & 605 \\
+\hline
+\end{tabular}
+\caption{
+Statistics of feature--expert associations obtained using the Fold Change metric. 
+Each column corresponds to a threshold applied to the FC score. 
+The table reports the total number of feature--expert pairs exceeding the threshold and summary statistics of the number of associated features per expert.
+}
+\label{tab:fold_change_stats}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\linewidth]{pics/fold_change_analysis.png}
+\caption{
+Distribution of feature--expert associations obtained using the Fold Change metric with threshold 10. 
+The figure illustrates how many features are associated with each expert when the FC score exceeds this threshold.
+}
+\label{fig:fold_change_analysis}
+\end{figure}
+
+\medskip
+
+\textbf{Normalized Mean Difference (NMD).}
+
+NMD measures how many standard deviations the activation of a feature for a given expert differs from the rest of the data:
+
+\[
+D(f,e)=
+\frac{\mu_e-\mu_{\text{other}}}
+{\sigma+\varepsilon}
+\]
+
+where \(\sigma\) is the global standard deviation of the feature.
+
+Unlike FC, this metric accounts for variance and is comparable across features.
+
+Statistics for different thresholds are shown in Table~\ref{tab:NMD_analytics}, and the corresponding distributions are visualized in Figure~\ref{fig:NMD_analytics}.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llcccc}
+\hline
+ &  & \textbf{1} & \textbf{1.5} & \textbf{2} & \textbf{2.5} \\
+\hline
+\multirow{3}{*}{\textbf{All data}} 
+& Experts & 60 & 60 & 60 & 60 \\
+& Features & 65536 & 65536 & 65536 & 65536 \\
+& Pairs (expert, feature) & 11298 & 3053 & 894 & 290 \\
+\hline
+\multirow{4}{*}{\textbf{Features per expert}} 
+& Average & 188.3 & 50.9 & 14.9 & 4.8 \\
+& Median & 144.5 & 26.5 & 3.0 & 1.0 \\
+& Min & 5 & 0 & 0 & 0 \\
+& Max & 987 & 529 & 229 & 81 \\
+\hline
+\end{tabular}
+\caption{
+Statistics of feature--expert associations obtained using the NMD metric for several thresholds. 
+Reported values include the number of feature--expert pairs exceeding the threshold and descriptive statistics of the number of associated features per expert.
+}
+\label{tab:NMD_analytics}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\linewidth]{pics/NMD_analytics.png}
+\caption{
+Distribution of feature--expert associations obtained using the NMD metric with threshold 1.5. 
+The plot shows how many features are strongly associated with each expert under this criterion.
+}
+\label{fig:NMD_analytics}
+\end{figure}
+
+\subsection{Probing}
+
+A natural way to test whether expert-specific features exist is to attempt to predict routing decisions using only feature activations.
+
+If experts are characterized by distinct feature patterns, then the activation vector of a token should contain information about the expert that will process it.
+
+We therefore study a routing approximation task. 
+The goal is to predict the expert assignment of a token using only a subset of features.
+
+For each expert we select the top \(k\) features according to a feature--expert association metric. 
+We compare feature subsets obtained using the NMD metric (equivalent to Cohen's \(d\)) and the Fold Change metric.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\linewidth]{pics/routing_k_metrics.png}
+\caption{
+Routing approximation accuracy as a function of the number of selected features \(k\). 
+The curves correspond to feature subsets obtained using the NMD (Cohen's \(d\)) and Fold Change metrics. 
+Higher accuracy indicates that the selected features contain stronger information about routing decisions.
+}
+\label{fig:routing_k_metrics}
+\end{figure}
+
+We also evaluate a simple distance-based classifier operating in the feature space. 
+In this setup, a token is assigned to the expert whose average feature profile is closest to the token representation.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\linewidth]{pics/distance_routing.png}
+\caption{
+Quality of routing approximation obtained with a distance-based classifier. 
+Each token is assigned to the expert whose feature profile is closest to its representation in the selected feature subspace.
+}
+\label{fig:distance_routing}
+\end{figure}
+
+Another evaluation protocol considers a binary classification task. 
+For each expert we predict whether a token will be routed to that expert based only on the features associated with it.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\linewidth]{pics/binary_routing.png}
+\caption{
+Average performance of routing prediction in the binary classification setting. 
+The task is to determine whether a token is routed to a particular expert using only the features most strongly associated with that expert.
+}
+\label{fig:binary_routing}
+\end{figure}
+
+Finally, we compare feature importance scores produced by the association metric with weights learned by a linear routing approximation model. 
+If the metric correctly identifies routing-relevant features, these importance estimates should align.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\linewidth]{pics/feature_importance_alignment.png}
+\caption{
+Alignment between feature importance scores obtained from the association metric (NMD) and the weights of a linear routing approximation model. 
+Higher similarity indicates stronger agreement between the two approaches to estimating feature relevance.
+}
+\label{fig:feature_importance_alignment}
+\end{figure}
+
+\subsection{Clustering}
+
+For further analysis we cluster experts according to their feature profiles. 
+Each expert is represented by its profile in the Top-K feature subspace.
+
+Clustering in this space groups experts that exhibit similar activation patterns. 
+Such groups may correspond to experts specializing in related semantic domains.
+
+The original representation is extremely high dimensional. 
+Feature vectors contain roughly 65k dimensions, while the number of experts is only 60. 
+The representations are also highly sparse.
+
+To address this issue we apply dimensionality reduction before clustering.
+
+We experimented with PCA, UMAP, and t-SNE, as well as different clustering algorithms including k-means and HDBSCAN.
+
+The best configuration uses \(K=100\), PCA reduction to 10 dimensions, and clustering with HDBSCAN.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\linewidth]{pics/clusters.png}
+\caption{
+Visualization of expert clusters obtained using HDBSCAN in the reduced feature space. 
+Two-dimensional coordinates were produced using t-SNE applied to the same representations that were used for clustering.
+}
+\label{fig:clusters}
+\end{figure}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
